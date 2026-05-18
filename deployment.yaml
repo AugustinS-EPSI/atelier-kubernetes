@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: atelier-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: atelier-app
+  template:
+    metadata:
+      labels:
+        app: atelier-app
+    spec:
+      containers:
+      - name: node-app
+        image: mon-app-node:v1
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 3000
+        env:
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: DB_USER
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: DB_PASSWORD
+        volumeMounts:
+        - name: config-volume
+          mountPath: /app/config
+      volumes:
+      - name: config-volume
+        configMap:
+          name: app-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: atelier-app-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: atelier-app
+  ports:
+    - protocol: TCP
+      port: 3000
+      targetPort: 3000
